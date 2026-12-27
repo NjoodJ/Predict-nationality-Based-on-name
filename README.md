@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/banner.png" width="100%"></p>
+
 # Predict Nationality from Name
 
 Classifying a person's likely nationality from their first name or family name, using character n-gram features and linear models.
