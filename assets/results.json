@@ -1,0 +1,23 @@
+{
+  "best_model": "char_ngram_logreg",
+  "models": {
+    "word_count_nb": {
+      "cv_macro_f1_mean": 0.153,
+      "cv_macro_f1_std": 0.003,
+      "test_accuracy": 0.228,
+      "test_macro_f1": 0.156
+    },
+    "char_ngram_nb": {
+      "cv_macro_f1_mean": 0.637,
+      "cv_macro_f1_std": 0.013,
+      "test_accuracy": 0.7,
+      "test_macro_f1": 0.663
+    },
+    "char_ngram_logreg": {
+      "cv_macro_f1_mean": 0.669,
+      "cv_macro_f1_std": 0.014,
+      "test_accuracy": 0.7,
+      "test_macro_f1": 0.681
+    }
+  }
+}

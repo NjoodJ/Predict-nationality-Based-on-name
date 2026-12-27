@@ -1,50 +1,165 @@
-# Predict-nationality-Based-on-name
+# Predict Nationality from Name
 
-  <p align="center">
+Classifying a person's likely nationality from their first name or family name, using character n-gram features and linear models.
+
+<p align="center">
   <img width="400" height="400" src=https://github.com/NjoodJ/Predict-nationality-Based-on-name/assets/93571826/0d6ce2fd-02d0-48ed-83d3-7cab0a4fb18b>
 </p>
-This repository contains code for predicting the nationality of individuals based on their names using a Naive Bayes model. The goal of this project is to accurately classify names into different nationalities using the Naive Bayes algorithm.
+
+---
+
+## Overview
+
+A name carries strong spelling patterns: `-ova` and `-enko` for Russian, `Al-` for Saudi, `-moto` and `-ko` for Japanese. The first version of this project used word-level counts, which treat every name as one token. A name the model has never seen becomes an empty vector, so the model falls back to the most common class.
+
+This version reads names as **character n-grams** (1–4 characters inside word boundaries), so an unseen name is still classified by its parts.
+
+---
+
+## Project Structure
+
+```
+Predict-nationality-Based-on-name/
+│
+├── train.py
+├── predict.py
+├── config.py
+├── Nationality-NB.ipynb
+├── requirements.txt
+├── README.md
+│
+├── data/
+│   └── names-by-nationality.csv
+│
+└── assets/
+    ├── confusion_matrix.png
+    └── results.json
+```
+
+---
 
 ## Data
-The dataset contains names labeled with the following nationalities:
-- Indian
-- Russian
-- Japanese
-- African
-- German
-- French
-- American
-- Saudi
-  <p align="center">
+
+| Property | Value |
+|----------|-------|
+| File | `data/names-by-nationality.csv` |
+| Columns | `name` · `sex` · `nationality` |
+| Rows | 3,709 (3,614 after removing exact duplicates) |
+| Classes | 8 |
+
+| Nationality | Names |
+|-------------|-------|
+| Japanese | 622 |
+| American | 612 |
+| French | 584 |
+| Indian | 576 |
+| African | 520 |
+| German | 334 |
+| Saudi | 319 |
+| Russian | 142 |
+
+<p align="center">
   <img width="600" height="400" src=https://github.com/NjoodJ/Predict-nationality-Based-on-name/assets/93571826/ba21058f-163b-447a-87ae-ce9693fd2d9b>
 </p>
 
-## Output
-After running the code, you will receive the predicted nationalities for the provided list of names. The output will be displayed in the console or saved to a file, depending on your configuration. 
-#### EX1:
-```
-sample1 = ["Laxie"]
-vect1 = cv.transform(sample1).toarray()
-clf.predict(vect1)
-```
-##### Output:
-```
-array(['american'], dtype='<U8')
-```
---------------------------------------------------
-#### EX2:
-```
-sample2= ["khan","Satit","Silko",'Sila','Braun','Kozakura']
-vect2 = cv.transform(sample2).toarray()
-clf.predict(vect2)
-```
-##### Output:
-```
-array(['indian', 'saudi', 'african', 'american', 'german', 'japanese'],
-      dtype='<U8')
-```
-## Conclusion
-In conclusion, the Naive Bayes model developed for predicting nationalities based on names has shown promising results. By leveraging the characteristics of different nationalities, the model successfully classified names into various categories, such as Indian, Russian, Japanese, African, German, French, American, and Saudi.
+Duplicates are removed **before** splitting, so the same name never appears in both train and test.
 
-Overall, the developed Naive Bayes model has demonstrated its ability to predict nationalities based on names effectively, offering a valuable tool for various real-world applications.
+---
 
+## Method
+
+| Step | Detail |
+|------|--------|
+| Cleaning | Lowercase, strip spaces, drop duplicate (name, nationality) pairs |
+| Split | 80 / 20 stratified train–test split, `random_state=42` |
+| Model selection | 5-fold stratified cross-validation on the training set, scored by macro F1 |
+| Final check | Best model evaluated once on the held-out test set |
+
+Three models are compared:
+
+| Model | Features | Classifier |
+|-------|----------|-----------|
+| `word_count_nb` | Word counts (original approach) | Multinomial Naive Bayes |
+| `char_ngram_nb` | Character 1–4 grams, TF-IDF | Multinomial Naive Bayes |
+| `char_ngram_logreg` | Character 1–4 grams, TF-IDF (sublinear) | Logistic Regression |
+
+---
+
+## Results
+
+Held-out test set: 723 names.
+
+| Model | CV Macro F1 | Test Accuracy | Test Macro F1 |
+|-------|-------------|---------------|---------------|
+| `word_count_nb` | 0.153 ± 0.003 | 0.228 | 0.156 |
+| `char_ngram_nb` | 0.637 ± 0.013 | 0.700 | 0.663 |
+| **`char_ngram_logreg`** | **0.669 ± 0.014** | **0.700** | **0.681** |
+
+Per-class results for the best model:
+
+| Class | Precision | Recall | F1 |
+|-------|-----------|--------|----|
+| Saudi | 1.000 | 0.911 | 0.953 |
+| Japanese | 0.828 | 0.888 | 0.857 |
+| French | 0.672 | 0.786 | 0.724 |
+| Indian | 0.691 | 0.739 | 0.714 |
+| American | 0.656 | 0.689 | 0.672 |
+| African | 0.573 | 0.490 | 0.528 |
+| German | 0.552 | 0.478 | 0.512 |
+| Russian | 0.769 | 0.357 | 0.488 |
+
+<p align="center">
+  <img width="600" src="assets/confusion_matrix.png">
+</p>
+
+**Reading the results:**
+- Saudi and Japanese names have the most distinctive spelling patterns and score highest.
+- German names are often confused with French and American names, which share many first names.
+- Russian is the smallest class (142 names), and its recall is the lowest.
+
+---
+
+## Installation & Running
+
+```bash
+conda create -n nationality python=3.11 -y
+conda activate nationality
+
+pip install -r requirements.txt
+
+python train.py
+```
+
+---
+
+## CLI Runner
+
+```bash
+python predict.py Kozakura Abdullah Natasha Braun
+```
+
+```
+Kozakura        japanese 93% | african 4% | indian 1%
+Abdullah        saudi 72% | american 16% | african 5%
+Natasha         russian 74% | indian 12% | american 5%
+Braun           german 43% | american 26% | indian 11%
+```
+
+---
+
+## Limitations
+
+- "African" covers a whole continent and "American" covers names of many origins, so these labels are broad by design.
+- A name alone is a weak signal: many names are shared across countries.
+- The model predicts the dataset's labels, not a person's actual nationality or identity. It should not be used to make decisions about people.
+
+---
+
+## Tech Stack
+
+| Component | Technology |
+|-----------|-----------|
+| Features | scikit-learn `TfidfVectorizer` (char_wb n-grams) |
+| Models | Multinomial Naive Bayes · Logistic Regression |
+| Evaluation | Stratified K-Fold · classification report · confusion matrix |
+| Visualization | Matplotlib · Seaborn |
