@@ -17,7 +17,10 @@
       "cv_macro_f1_mean": 0.669,
       "cv_macro_f1_std": 0.014,
       "test_accuracy": 0.7,
-      "test_macro_f1": 0.681
+      "test_macro_f1": 0.681,
+      "top_1_accuracy": 0.7,
+      "top_2_accuracy": 0.846,
+      "top_3_accuracy": 0.916
     }
   }
 }

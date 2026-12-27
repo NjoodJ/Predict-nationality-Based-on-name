@@ -16,6 +16,25 @@ This version reads names as **character n-grams** (1–4 characters inside word 
 
 ---
 
+## Pipeline
+
+```mermaid
+flowchart LR
+    A[names-by-nationality.csv] --> B[lowercase · strip<br/>drop duplicate pairs]
+    B --> C[stratified 80/20 split]
+    C --> D[char_wb 1–4 grams<br/>TF-IDF]
+    D --> E1[Naive Bayes]
+    D --> E2[Logistic Regression]
+    C --> W[word counts<br/>original baseline] --> E0[Naive Bayes]
+    E0 & E1 & E2 --> F{5-fold CV<br/>macro F1}
+    F --> G[best model → test set]
+    G --> H[(confusion matrix<br/>top-k accuracy<br/>model.joblib)]
+
+    style F fill:#6a3fb5,color:#fff
+```
+
+---
+
 ## Project Structure
 
 ```
@@ -94,6 +113,18 @@ Held-out test set: 723 names.
 | `word_count_nb` | 0.153 ± 0.003 | 0.228 | 0.156 |
 | `char_ngram_nb` | 0.637 ± 0.013 | 0.700 | 0.663 |
 | **`char_ngram_logreg`** | **0.669 ± 0.014** | **0.700** | **0.681** |
+
+<p align="center"><img width="560" src="assets/model_comparison.png"></p>
+
+**Top-k accuracy** (the true nationality is among the model's k most likely answers):
+
+| Top-1 | Top-2 | Top-3 |
+|-------|-------|-------|
+| 70.0% | 84.6% | **91.6%** |
+
+Many names really are shared across countries, so a ranked short list is often the honest output. `predict.py` prints the top 3 with probabilities.
+
+I also tried linear SVMs, Complement Naive Bayes, longer n-grams (up to 6) and word + character unions. None beat 71% cross-validated accuracy, which suggests the limit is the information in a single name, not the model.
 
 Per-class results for the best model:
 

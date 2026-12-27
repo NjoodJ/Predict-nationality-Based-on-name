@@ -7,6 +7,7 @@ import matplotlib
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -111,6 +112,14 @@ def main():
     print(f"Best model (by CV): {best_name}")
     print("=" * 60)
     print(classification_report(y_test, best_model.predict(x_test), digits=3))
+
+    probabilities = best_model.predict_proba(x_test)
+    ranked = np.argsort(probabilities, axis=1)[:, ::-1]
+    true_index = np.searchsorted(best_model.classes_, y_test.to_numpy())
+    top_k = {f"top_{k}_accuracy": round(float(np.mean([t in row[:k] for t, row in zip(true_index, ranked)])), 3)
+             for k in (1, 2, 3)}
+    results[best_name].update(top_k)
+    print("Top-k accuracy: " + " | ".join(f"{key} {value:.3f}" for key, value in top_k.items()))
 
     save_confusion_matrix(best_model, x_test, y_test, ASSETS_DIR / "confusion_matrix.png")
     joblib.dump(best_model, MODEL_DIR / "nationality_model.joblib")
